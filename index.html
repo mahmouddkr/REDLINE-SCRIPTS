@@ -53,7 +53,7 @@
         </a>
       </nav>
 
-      <!-- قسم تسجيل الدخول بالديسكورد أو عرض بيانات العضو (أعلى اليمين في RTL) -->
+      <!-- قسم تسجيل الدخول بالديسكورد أو عرض بيانات العضو -->
       <div id="authSection" class="flex items-center gap-2">
         <button onclick="loginWithDiscord()" class="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition red-glow cursor-pointer">
           <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
@@ -90,7 +90,7 @@
         </div>
       </div>
 
-      <!-- بطاقة الثيم البصرية RLN (أحمر + أسود + أبيض) -->
+      <!-- بطاقة الثيم البصرية RLN -->
       <div class="w-full max-w-sm bg-zinc-950 border border-red-500/40 rounded-2xl p-6 relative overflow-hidden red-glow shrink-0">
         <div class="absolute -top-12 -left-12 w-36 h-36 bg-red-600/25 rounded-full blur-2xl"></div>
         <div class="relative z-10 flex flex-col items-center text-center">
@@ -155,7 +155,8 @@
         category: "free",
         version: "v1.2.0",
         description: "نظام إدارة ومراقبة متكامل وسريع مع سجل أحداث منظم وأداء خفيف.",
-        downloadUrl: DISCORD_SUPPORT_URL
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
       },
       {
         id: 2,
@@ -163,7 +164,8 @@
         category: "free",
         version: "v2.0.1",
         description: "واجهة مستخدم عصرية بتصميم أحمر وأسود وأبيض متجاوبة مع جميع الشاشات.",
-        downloadUrl: DISCORD_SUPPORT_URL
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
       },
       {
         id: 3,
@@ -171,20 +173,88 @@
         category: "paid",
         version: "v3.1.0",
         description: "حزمة أنظمة متقدمة مدفوعة مع دعم فني مباشر داخل سيرفر REDLINE SCRIPTS.",
-        downloadUrl: DISCORD_SUPPORT_URL
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
+      },
+      {
+        id: 4,
+        title: "RLN Auto Ticket & Support",
+        category: "free",
+        version: "v1.5.0",
+        description: "نظام تذاكر ودعم فني سريع ومنظم لاستقبال طلبات الأعضاء وحل المشكلات.",
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
+      },
+      {
+        id: 5,
+        title: "RLN Anti-Spam & Security Guard",
+        category: "free",
+        version: "v2.2.0",
+        description: "حماية تلقائية ضد السبام والروابط الضارة مع تنبيهات فورية للإدارة.",
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
+      },
+      {
+        id: 6,
+        title: "RLN Logs & Audit Tracker",
+        category: "free",
+        version: "v1.4.2",
+        description: "تتبع شامل للعمليات والأوامر والسجلات اليومية بوضوح وسرعة عالية.",
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
+      },
+      {
+        id: 7,
+        title: "RLN Reaction Roles & Panels",
+        category: "free",
+        version: "v1.8.0",
+        description: "لوحات تفاعلية لتوزيع الرتب والأدوار والاهتمامات بضغطة زر واحدة.",
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
+      },
+      {
+        id: 8,
+        title: "RLN Pro Control Suite",
+        category: "paid",
+        version: "v4.0.0",
+        description: "لوحة تحكم احترافية متكاملة لإدارة الصلاحيات والأنظمة المتقدمة بدقة.",
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
+      },
+      {
+        id: 9,
+        title: "RLN Custom Web & API Bridge",
+        category: "paid",
+        version: "v2.5.0",
+        description: "ربط متكامل بين الواجهة والسيرفر مع تخصيص كامل حسب هوية مشروعك.",
+        actionType: "discord",
+        url: DISCORD_SUPPORT_URL
       }
     ];
 
     let currentFilter = "all";
 
+    function getDiscordAuthUrl() {
+      return `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(CLIENT_ID)}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=token&scope=identify`;
+    }
+
     function loginWithDiscord() {
-      const authUrl = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(CLIENT_ID)}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=token&scope=identify`;
-      window.location.href = authUrl;
+      window.location.href = getDiscordAuthUrl();
+    }
+
+    function handleScriptAction(script) {
+      const savedUser = localStorage.getItem("rln_discord_user");
+      if (!savedUser) {
+        loginWithDiscord();
+        return;
+      }
+      window.open(script.url || DISCORD_SUPPORT_URL, "_blank", "noopener,noreferrer");
     }
 
     function logoutDiscord() {
       localStorage.removeItem("rln_discord_user");
       renderAuthSection(null);
+      renderScripts();
     }
 
     function renderAuthSection(user) {
@@ -234,6 +304,7 @@
           const userData = await res.json();
           localStorage.setItem("rln_discord_user", JSON.stringify(userData));
           renderAuthSection(userData);
+          renderScripts();
           window.history.replaceState(null, "", window.location.pathname);
         }
       } catch (err) {
@@ -255,6 +326,7 @@
     function renderScripts() {
       const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const grid = document.getElementById("scriptsGrid");
+      const isLoggedIn = Boolean(localStorage.getItem("rln_discord_user"));
 
       const filtered = scriptsData.filter(item => {
         const matchesCat = currentFilter === "all" || item.category === currentFilter;
@@ -272,6 +344,10 @@
           ? `<span class="bg-white text-zinc-950 text-[11px] font-black px-2.5 py-1 rounded-lg">مجاني</span>`
           : `<span class="bg-red-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg">مدفوع</span>`;
 
+        const buttonLabel = !isLoggedIn
+          ? "دخول بالديسكورد للوصول"
+          : (script.category === "free" ? "تحميل / طلب في ديسكورد" : "طلب السكربت في ديسكورد");
+
         return `
           <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between card-hover">
             <div>
@@ -282,9 +358,9 @@
               <h3 class="text-lg font-black text-white mb-2">${script.title}</h3>
               <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-5">${script.description}</p>
             </div>
-            <a href="${script.downloadUrl}" target="_blank" rel="noopener noreferrer" class="w-full text-center bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl transition">
-              ${script.category === "free" ? "تحميل / طلب في ديسكورد" : "طلب السكربت في ديسكورد"}
-            </a>
+            <button onclick="handleScriptAction(${JSON.stringify(script).replace(/"/g, '&quot;')})" class="w-full text-center bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl transition cursor-pointer">
+              ${buttonLabel}
+            </button>
           </div>
         `;
       }).join("");
